@@ -43,7 +43,7 @@ One commit per phase.
       implementations. `SemanticStore`: upsert, similarity search with metadata filters,
       status transitions, reinforcement.
 
-- [ ] **Phase 3 — Model client and fact extraction**
+- [x] **Phase 3 — Model client and fact extraction**
       `ModelClient` protocol; live Anthropic client (`claude-opus-5`, adaptive thinking,
       structured outputs, per-call cost tracking) and a deterministic `ScriptedClient`.
       Extractor that turns a session transcript into scored candidate facts with the
