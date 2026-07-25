@@ -26,6 +26,19 @@ FACT_KINDS = (
 #: Facts are never deleted. They move between these states instead.
 FACT_STATUSES = ("active", "superseded", "retired")
 
+#: Everything that can happen to a fact. Mirrors the CHECK on `fact_audit`.
+AUDIT_ACTIONS = (
+    "create",
+    "reinforce",
+    "update",
+    "contradict",
+    "supersede",
+    "decay",
+    "retire",
+    "pin",
+    "access",
+)
+
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -218,3 +231,80 @@ class SearchHit:
     fact: Fact
     similarity: float
     distance: float
+
+
+@dataclass(frozen=True)
+class ProvenanceEntry:
+    """The evidence behind a fact: one conversation turn it was drawn from."""
+
+    id: int
+    fact_id: str
+    event_id: int | None
+    session_id: UUID | None
+    snippet: str
+    created_at: datetime
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> ProvenanceEntry:
+        return cls(
+            id=row["id"],
+            fact_id=row["fact_id"],
+            event_id=row["event_id"],
+            session_id=row["session_id"],
+            snippet=row["snippet"],
+            created_at=row["created_at"],
+        )
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    """One change to a fact, with the state either side of it."""
+
+    id: int
+    fact_id: str
+    action: str
+    reason: str | None
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+    session_id: UUID | None
+    run_id: UUID | None
+    created_at: datetime
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> AuditEntry:
+        return cls(
+            id=row["id"],
+            fact_id=row["fact_id"],
+            action=row["action"],
+            reason=row["reason"],
+            before=row["before"],
+            after=row["after"],
+            session_id=row["session_id"],
+            run_id=row["run_id"],
+            created_at=row["created_at"],
+        )
+
+
+@dataclass(frozen=True)
+class ConsolidationRun:
+    """One pass of the consolidation job over one session."""
+
+    id: UUID
+    session_id: UUID | None
+    started_at: datetime
+    finished_at: datetime | None
+    status: str
+    stats: dict[str, Any]
+    error: str | None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> ConsolidationRun:
+        return cls(
+            id=row["id"],
+            session_id=row["session_id"],
+            started_at=row["started_at"],
+            finished_at=row["finished_at"],
+            status=row["status"],
+            stats=row["stats"] or {},
+            error=row["error"],
+        )

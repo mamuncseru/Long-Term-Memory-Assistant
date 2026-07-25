@@ -49,7 +49,7 @@ One commit per phase.
       Extractor that turns a session transcript into scored candidate facts with the
       source event ids they came from.
 
-- [ ] **Phase 4 — Consolidation engine**
+- [x] **Phase 4 — Consolidation engine**
       For each candidate: retrieve neighbours, adjudicate `new` / `reinforce` / `update` /
       `contradict`, apply the change, write provenance + audit rows, record a
       `consolidation_run` with statistics.

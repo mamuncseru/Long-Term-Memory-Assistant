@@ -112,3 +112,50 @@ def semantic(settings):
     from memassist.semantic import SemanticStore
 
     return SemanticStore(settings)
+
+
+@pytest.fixture
+def ledger(db):
+    from memassist.ledger import MemoryLedger
+
+    return MemoryLedger(db)
+
+
+@pytest.fixture
+def model_client():
+    """The scripted client, wired with every rule-based handler."""
+    from memassist.offline import build_scripted_client
+
+    return build_scripted_client()
+
+
+@pytest.fixture
+def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
+    """Both tiers plus the ledger, wired into a consolidator.
+
+    The `db` fixture already points settings at a throwaway database; this adds
+    a throwaway Chroma directory on the same settings.
+    """
+    from types import SimpleNamespace
+
+    from memassist.config import load_settings
+    from memassist.consolidate import Consolidator
+    from memassist.episodic import EpisodicStore
+    from memassist.ledger import MemoryLedger
+    from memassist.semantic import SemanticStore
+
+    monkeypatch.setenv("MEMASSIST_CHROMA_DIR", str(tmp_path / "chroma"))
+    settings = load_settings()
+
+    episodic = EpisodicStore(db)
+    semantic = SemanticStore(settings)
+    memory_ledger = MemoryLedger(db)
+    return SimpleNamespace(
+        settings=settings,
+        db=db,
+        episodic=episodic,
+        semantic=semantic,
+        ledger=memory_ledger,
+        client=model_client,
+        consolidator=Consolidator(episodic, semantic, memory_ledger, model_client, settings),
+    )
