@@ -140,6 +140,7 @@ def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
 
     from memassist.config import load_settings
     from memassist.consolidate import Consolidator
+    from memassist.decay import DecayEngine
     from memassist.episodic import EpisodicStore
     from memassist.ledger import MemoryLedger
     from memassist.semantic import SemanticStore
@@ -150,6 +151,7 @@ def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
     episodic = EpisodicStore(db)
     semantic = SemanticStore(settings)
     memory_ledger = MemoryLedger(db)
+    decay_engine = DecayEngine(semantic, memory_ledger, settings)
     return SimpleNamespace(
         settings=settings,
         db=db,
@@ -157,5 +159,8 @@ def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
         semantic=semantic,
         ledger=memory_ledger,
         client=model_client,
-        consolidator=Consolidator(episodic, semantic, memory_ledger, model_client, settings),
+        decay=decay_engine,
+        consolidator=Consolidator(
+            episodic, semantic, memory_ledger, model_client, settings, decay_engine
+        ),
     )

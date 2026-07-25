@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Sequence
 from uuid import UUID
 
+from memassist.decay import DecayEngine
 from memassist.extract import CandidateFact, extract_facts
 from memassist.ledger import MemoryLedger
 from memassist.models import Fact, SearchHit, utcnow
@@ -212,12 +213,14 @@ class Consolidator:
         ledger: MemoryLedger,
         client: ModelClient,
         settings: Settings,
+        decay_engine: DecayEngine | None = None,
     ) -> None:
         self._episodic = episodic
         self._semantic = semantic
         self._ledger = ledger
         self._client = client
         self._settings = settings
+        self._decay = decay_engine or DecayEngine(semantic, ledger, settings)
 
     # -- adjudication -----------------------------------------------------
 
@@ -313,9 +316,12 @@ class Consolidator:
             last_seen_at=now,
             updated_at=now,
             decay_score=min(1.0, importance),
+            status="active",  # mentioning a forgotten fact brings it back
         )
         self._semantic.update(updated, reembed=False)
         self._attach_provenance(target.id, candidate, session_id)
+        if target.status == "retired":
+            reason = f"{reason} Revived a memory that had decayed."
         self._ledger.record_audit(
             target.id,
             "reinforce",
@@ -346,6 +352,7 @@ class Consolidator:
             confidence=max(target.confidence, candidate.confidence),
             last_seen_at=now,
             updated_at=now,
+            status="active",  # refining a forgotten fact brings it back too
         )
         self._semantic.update(updated, reembed=text != target.text)
         self._attach_provenance(target.id, candidate, session_id)
@@ -407,7 +414,12 @@ class Consolidator:
     def consolidate_candidate(
         self, candidate: CandidateFact, session_id: UUID, run_id: UUID, neighbour_k: int = 5
     ) -> Decision:
-        neighbours = self._semantic.search(candidate.text, k=neighbour_k, statuses=["active"])
+        # Retired facts are considered too: bringing something up again should
+        # revive the old memory rather than store a second copy of it. Superseded
+        # facts are excluded — those were corrected, and stay corrected.
+        neighbours = self._semantic.search(
+            candidate.text, k=neighbour_k, statuses=["active", "retired"]
+        )
         answer = self.adjudicate(candidate, neighbours)
         action, reason = answer["action"], answer["reason"]
 
@@ -431,8 +443,13 @@ class Consolidator:
         session_id: UUID,
         max_facts: int = 12,
         neighbour_k: int = 5,
+        decay: bool = True,
     ) -> ConsolidationResult:
-        """Extract, reconcile and record. Marks the session consolidated when done."""
+        """Extract, reconcile, decay and record.
+
+        Decay runs last, so a fact mentioned in this very session is fresh when
+        the sweep looks at it. Marks the session consolidated when done.
+        """
         session = self._episodic.get_session(session_id)
         if session is None:
             raise KeyError(f"no such session: {session_id}")
@@ -449,6 +466,9 @@ class Consolidator:
                 self.consolidate_candidate(candidate, session_id, run_id, neighbour_k)
                 for candidate in candidates
             ]
+            report = (
+                self._decay.sweep(run_id=run_id, session_id=session_id) if decay else None
+            )
         except Exception as exc:
             self._ledger.finish_run(run_id, status="failed", error=str(exc))
             raise
@@ -461,6 +481,8 @@ class Consolidator:
             "contradicted": sum(1 for d in decisions if d.action == "contradict"),
             "active_facts": self._semantic.count("active"),
         }
+        if report is not None:
+            stats.update(report.as_stats())
         self._ledger.finish_run(run_id, stats=stats)
         self._episodic.mark_consolidated(session_id)
 

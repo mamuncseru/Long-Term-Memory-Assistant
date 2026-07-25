@@ -54,7 +54,7 @@ One commit per phase.
       `contradict`, apply the change, write provenance + audit rows, record a
       `consolidation_run` with statistics.
 
-- [ ] **Phase 5 — Decay and forgetting**
+- [x] **Phase 5 — Decay and forgetting**
       Time-and-importance decay scoring, reinforcement bumps, retirement sweep with a
       floor that protects pinned and high-importance facts, and a "what gets forgotten
       next" preview.
