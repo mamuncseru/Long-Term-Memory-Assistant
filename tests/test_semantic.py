@@ -165,17 +165,17 @@ def test_set_status_rejects_unknown_status(semantic: SemanticStore):
         semantic.set_status(fact.id, "forgotten")
 
 
-def test_touch_bumps_access_count_and_last_seen(semantic: SemanticStore):
+def test_record_access_counts_uses_without_resetting_age(semantic: SemanticStore):
+    """Recall is weaker evidence than the user saying it again, so age stands."""
     fact = semantic.add(make_fact("the user is vegetarian", kind="constraint"))
-    later = utcnow() + timedelta(days=1)
 
-    touched = semantic.touch(fact.id, now=later)
+    accessed = semantic.record_access(fact.id)
 
-    assert touched.access_count == 1
-    assert touched.last_seen_at == later
+    assert accessed.access_count == 1
+    assert accessed.last_seen_at == fact.last_seen_at
     assert semantic.require(fact.id).access_count == 1
 
-    assert semantic.touch(fact.id).access_count == 2
+    assert semantic.record_access(fact.id).access_count == 2
 
 
 # -- search ---------------------------------------------------------------

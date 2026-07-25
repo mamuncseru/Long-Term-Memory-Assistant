@@ -59,7 +59,7 @@ One commit per phase.
       floor that protects pinned and high-importance facts, and a "what gets forgotten
       next" preview.
 
-- [ ] **Phase 6 — Retrieval at conversation start**
+- [x] **Phase 6 — Retrieval at conversation start**
       Blended scorer (similarity + importance + recency), always-on core memories, the
       rendered memory block, retrieval logging, and a CLI chat loop that wires
       retrieve → converse → persist → consolidate.

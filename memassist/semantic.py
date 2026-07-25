@@ -127,11 +127,15 @@ class SemanticStore:
         )
         return self.update(updated, reembed=False)
 
-    def touch(self, fact_id: str, now=None) -> Fact:
-        """Record that a fact was used: bumps access count and last-seen time."""
+    def record_access(self, fact_id: str) -> Fact:
+        """Note that a fact was retrieved into a conversation.
+
+        Deliberately does not move `last_seen_at`: the assistant recalling
+        something is weaker evidence than the user mentioning it again. Access
+        stretches the fact's half-life without resetting its age.
+        """
         fact = self.require(fact_id)
-        moment = now or utcnow()
-        updated = replace(fact, access_count=fact.access_count + 1, last_seen_at=moment)
+        updated = replace(fact, access_count=fact.access_count + 1)
         return self.update(updated, reembed=False)
 
     # -- reads ------------------------------------------------------------

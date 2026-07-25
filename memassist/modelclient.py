@@ -216,9 +216,11 @@ class AnthropicClient:
         return self._first_text(response)
 
 
-#: A scripted handler receives the prompt and returns the response payload.
+#: Structured handlers receive the prompt. Text handlers also receive the system
+#: prompt, because that is where retrieved memories live and a scripted reply
+#: has to be able to use them.
 StructuredHandler = Callable[[str], dict[str, Any]]
-TextHandler = Callable[[str], str]
+TextHandler = Callable[[str, str], str]
 
 
 @dataclass
@@ -264,7 +266,7 @@ class ScriptedClient:
         handler = self.text_handlers.get(task)
         if handler is None:
             raise ModelError(f"no scripted handler for text task {task!r}")
-        return handler(prompt)
+        return handler(system, prompt)
 
 
 def build_model_client(settings: Settings) -> ModelClient:

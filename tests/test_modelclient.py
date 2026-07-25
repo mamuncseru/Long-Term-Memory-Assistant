@@ -195,13 +195,14 @@ def test_missing_text_block_is_an_error():
 def test_scripted_client_dispatches_on_task():
     scripted = ScriptedClient(
         structured_handlers={"extract_facts": lambda prompt: {"facts": [{"text": prompt}]}},
-        text_handlers={"chat": lambda prompt: f"echo: {prompt}"},
+        # Text handlers also see the system prompt — that is where memory lives.
+        text_handlers={"chat": lambda system, prompt: f"echo: {prompt} ({system})"},
     )
 
     assert scripted.structured(
         task="extract_facts", system="", prompt="hi", schema={}
     ) == {"facts": [{"text": "hi"}]}
-    assert scripted.text(task="chat", system="", prompt="hi") == "echo: hi"
+    assert scripted.text(task="chat", system="sys", prompt="hi") == "echo: hi (sys)"
     assert scripted.calls == [("extract_facts", "hi"), ("chat", "hi")]
     assert scripted.usage.calls == 2
 

@@ -148,6 +148,8 @@ def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
     monkeypatch.setenv("MEMASSIST_CHROMA_DIR", str(tmp_path / "chroma"))
     settings = load_settings()
 
+    from memassist.retrieve import Retriever
+
     episodic = EpisodicStore(db)
     semantic = SemanticStore(settings)
     memory_ledger = MemoryLedger(db)
@@ -160,7 +162,24 @@ def memory(db, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model_client):
         ledger=memory_ledger,
         client=model_client,
         decay=decay_engine,
+        retriever=Retriever(semantic, settings, memory_ledger),
         consolidator=Consolidator(
             episodic, semantic, memory_ledger, model_client, settings, decay_engine
         ),
+    )
+
+
+@pytest.fixture
+def assistant(memory):
+    """A fully wired assistant sharing the `memory` fixture's stores."""
+    from memassist.assistant import Assistant
+
+    return Assistant(
+        settings=memory.settings,
+        episodic=memory.episodic,
+        semantic=memory.semantic,
+        ledger=memory.ledger,
+        retriever=memory.retriever,
+        consolidator=memory.consolidator,
+        client=memory.client,
     )

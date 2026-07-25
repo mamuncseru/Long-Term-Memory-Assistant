@@ -44,12 +44,19 @@ def effective_half_life(fact: Fact, base_half_life_days: float) -> float:
     return base_half_life_days * (IMPORTANCE_FLOOR + fact.importance) * usage
 
 
-def decay_score(fact: Fact, settings: Settings, now: datetime | None = None) -> float:
-    """Current strength: importance eroded by time since the fact was last seen."""
+def retention(fact: Fact, settings: Settings, now: datetime | None = None) -> float:
+    """How much of a fact's strength survives, in 0..1, ignoring its importance.
+
+    Doubles as the recency signal for retrieval ranking.
+    """
     moment = now or utcnow()
     age_days = max(0.0, (moment - fact.last_seen_at).total_seconds() / 86_400)
-    retention = 0.5 ** (age_days / effective_half_life(fact, settings.half_life_days))
-    return fact.importance * retention
+    return 0.5 ** (age_days / effective_half_life(fact, settings.half_life_days))
+
+
+def decay_score(fact: Fact, settings: Settings, now: datetime | None = None) -> float:
+    """Current strength: importance eroded by time since the fact was last seen."""
+    return fact.importance * retention(fact, settings, now)
 
 
 def is_protected(fact: Fact, settings: Settings) -> bool:

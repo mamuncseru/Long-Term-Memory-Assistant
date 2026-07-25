@@ -23,6 +23,20 @@ python3.11 -m venv .venv
 
 No PostgreSQL server, Docker daemon or API key is required to run or test the project.
 
+## Using it
+
+```bash
+.venv/bin/python -m memassist chat          # talk; memories load at the start, consolidate at the end
+.venv/bin/python -m memassist memories      # what it knows (--all includes retired and superseded)
+.venv/bin/python -m memassist recall "..."  # what a given message would pull into context
+.venv/bin/python -m memassist consolidate   # process sessions that ended without consolidation
+.venv/bin/python -m memassist forget        # what decay will remove next (--run to sweep)
+```
+
+Without `MEMASSIST_LIVE=1` the assistant's replies come from a deterministic
+rule-based stand-in rather than a model. Memory itself — extraction, contradiction
+handling, decay and retrieval — runs exactly the same either way.
+
 ## Configuration
 
 All settings are environment variables with working defaults.

@@ -18,9 +18,34 @@ if TYPE_CHECKING:
 
 _TOKEN_RE = re.compile(r"[a-z0-9']+")
 
+#: Words that carry no signal about *what* a memory is about. The hashing
+#: embedder ignores them; without this, "tell me about the dog" is dominated by
+#: "tell", "me", "about" and "the", and matches whichever memory happens to
+#: share the most filler.
+STOPWORDS = frozenset(
+    """a an the and or but if then than that this these those of to in on at for with
+    about from by as is are was were be been being am do does did done have has had
+    i me my mine you your yours he him his she her hers it its we us our ours they
+    them their theirs what which who whom whose when where why how all any both each
+    few more most other some such no nor not only own same so too very can will just
+    would should could ought im ive id dont doesnt didnt tell remind know remember
+    again also there here""".split()
+)
+
 
 def tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(text.lower())
+
+
+def content_tokens(text: str) -> list[str]:
+    """Tokens that say what the text is about.
+
+    Falls back to every token when a string is nothing but filler, so short
+    utterances still get a usable vector.
+    """
+    tokens = tokenize(text)
+    meaningful = [token for token in tokens if token not in STOPWORDS]
+    return meaningful or tokens
 
 
 class Embedder(Protocol):
@@ -57,7 +82,7 @@ class HashEmbedder:
 
     def _embed_one(self, text: str) -> list[float]:
         vector = [0.0] * self.dim
-        for token in tokenize(text):
+        for token in content_tokens(text):
             digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
             index = int.from_bytes(digest[:4], "big") % self.dim
             sign = 1.0 if digest[4] % 2 == 0 else -1.0

@@ -176,6 +176,49 @@ class MemoryLedger:
             ).fetchall()
         return [AuditEntry.from_row(row) for row in rows]
 
+    # -- retrieval log ----------------------------------------------------
+
+    def log_retrieval(
+        self,
+        session_id: UUID | None,
+        fact_id: str,
+        query: str | None,
+        score: float,
+        rank: int,
+    ) -> None:
+        """Record that a memory was pulled into a conversation, and how it ranked."""
+        with self._db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO retrieval_log (session_id, fact_id, query, score, rank)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (session_id, fact_id, query, float(score), rank),
+            )
+
+    def retrievals_for(self, fact_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, session_id, fact_id, query, score, rank, created_at
+                FROM retrieval_log WHERE fact_id = %s
+                ORDER BY created_at DESC LIMIT %s
+                """,
+                (fact_id, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def retrievals_for_session(self, session_id: UUID) -> list[dict[str, Any]]:
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, session_id, fact_id, query, score, rank, created_at
+                FROM retrieval_log WHERE session_id = %s ORDER BY rank
+                """,
+                (session_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def facts_touched_in_session(self, session_id: UUID) -> list[str]:
         with self._db.connect() as conn:
             rows = conn.execute(
