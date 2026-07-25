@@ -1,0 +1,13 @@
+# Core runtime
+anthropic==0.120.0
+chromadb==1.5.9
+psycopg[binary]==3.3.4
+streamlit==1.60.0
+python-dotenv==1.2.2
+
+# Embedded PostgreSQL 16 binaries — lets the whole stack run with no server,
+# no root and no Docker. Ignored when MEMASSIST_PG_DSN points at a real server.
+pgserver==0.1.4
+
+# Tests
+pytest==9.1.1
