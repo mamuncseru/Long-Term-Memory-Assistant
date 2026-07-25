@@ -37,7 +37,7 @@ One commit per phase.
       when no DSN is set. `EpisodicStore` (start/end session, append event, read transcript).
       Tests run against a real Postgres instance.
 
-- [ ] **Phase 2 — Semantic memory (Chroma)**
+- [x] **Phase 2 — Semantic memory (Chroma)**
       `Fact` model (text, kind, subject, importance, confidence, status, timestamps,
       access count, decay score). Embedder interface with deterministic hash + MiniLM
       implementations. `SemanticStore`: upsert, similarity search with metadata filters,

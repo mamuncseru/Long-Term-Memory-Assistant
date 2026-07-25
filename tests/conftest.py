@@ -104,3 +104,11 @@ def episodic(db):
     from memassist.episodic import EpisodicStore
 
     return EpisodicStore(db)
+
+
+@pytest.fixture
+def semantic(settings):
+    """A Chroma-backed semantic store on a throwaway directory, hash-embedded."""
+    from memassist.semantic import SemanticStore
+
+    return SemanticStore(settings)
