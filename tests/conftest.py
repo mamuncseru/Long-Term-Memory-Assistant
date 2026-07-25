@@ -52,3 +52,55 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 def _no_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert os.environ.get("ANTHROPIC_API_KEY") is None
+
+
+@pytest.fixture(scope="session")
+def pg_server(tmp_path_factory: pytest.TempPathFactory):
+    """One embedded PostgreSQL cluster shared by the whole test session.
+
+    Starting a cluster costs a couple of seconds, so tests get their own
+    *database* on this server rather than their own server.
+    """
+    import pgserver
+
+    pgdata = tmp_path_factory.mktemp("pg") / "pgdata"
+    server = pgserver.get_server(str(pgdata), cleanup_mode=None)
+    try:
+        yield server
+    finally:
+        server.cleanup()
+
+
+@pytest.fixture
+def db(pg_server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A migrated `Database` backed by a throwaway database on the shared server."""
+    import uuid
+
+    import psycopg
+
+    from memassist.config import load_settings
+    from memassist.db import Database
+
+    name = f"t_{uuid.uuid4().hex[:12]}"
+    admin_dsn = pg_server.get_uri()
+    with psycopg.connect(admin_dsn, autocommit=True) as conn:
+        conn.execute(f'CREATE DATABASE "{name}"')
+
+    monkeypatch.setenv("MEMASSIST_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("MEMASSIST_EMBEDDER", "hash")
+    monkeypatch.setenv("MEMASSIST_PG_DSN", pg_server.get_uri(database=name))
+
+    database = Database(load_settings())
+    database.migrate()
+    try:
+        yield database
+    finally:
+        with psycopg.connect(admin_dsn, autocommit=True) as conn:
+            conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+@pytest.fixture
+def episodic(db):
+    from memassist.episodic import EpisodicStore
+
+    return EpisodicStore(db)

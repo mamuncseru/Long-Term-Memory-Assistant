@@ -31,7 +31,7 @@ One commit per phase.
 - [x] **Phase 0 — Foundations**
       Repo, venv, pinned dependencies, settings module, roadmap and README skeleton.
 
-- [ ] **Phase 1 — Episodic memory (PostgreSQL)**
+- [x] **Phase 1 — Episodic memory (PostgreSQL)**
       Schema + migrations for `sessions`, `events`, `fact_provenance`, `fact_audit`,
       `consolidation_runs`, `retrieval_log`. Connection layer that boots embedded Postgres
       when no DSN is set. `EpisodicStore` (start/end session, append event, read transcript).
