@@ -1,0 +1,239 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Two-tier memory</span>
+      <span class="ag-badge ag-badge--wip">Work in progress</span>
+      <h1>Memory that updates, forgets,<br><em>and explains why.</em></h1>
+      <p class="ag-hero__sub">
+        A personal assistant with append-only episodic events, provenance and
+        audit trails in PostgreSQL, paired with importance-scored semantic
+        beliefs in Chroma. Every session consolidates into current beliefs,
+        resolves contradictions, and decays stale noise — with zero external
+        servers or API keys required to run and test.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="end-to-end/" class="ag-btn ag-btn--outline">Explore the pipeline</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python -m memassist · consolidation across 3 sessions</span>
+        </div>
+<pre><span class="cm"># S1: "I live in Lisbon. I like jazz."</span>
+<span class="kw">new       </span> The user lives in Lisbon          <span class="num">imp 0.90</span>
+<span class="kw">new       </span> The user likes jazz               <span class="num">imp 0.60</span>
+
+<span class="cm"># S2: "I live in Lisbon. I like jazz and funk."</span>
+<span class="hl"><span class="ok">reinforce </span> The user lives in Lisbon          <span class="num">imp 0.93</span></span><span class="ok">update    </span> The user likes jazz and funk      <span class="num">imp 0.60</span>
+
+<span class="cm"># S3: "I just moved to Porto."</span>
+<span class="lo"><span class="bad">supersede </span> The user lives in Lisbon          (superseded)</span><span class="hl"><span class="ok">contradict</span> The user lives in Porto           <span class="num">imp 0.93</span></span>
+<span class="cm"># Every transition writes provenance + audit rows in Postgres.</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The problem</div>
+    <h2>Why append-only vector stores fail as personal memory</h2>
+    <div class="ag-question">
+      How do you give an assistant long-term memory that updates cleanly when
+      facts change, forgets stale low-value noise without losing critical
+      constraints, and can always explain <em>why</em> it believes anything?
+    </div>
+    <p class="ag-section__desc">
+      A memory store that only appends will happily hold "the user lives in
+      Lisbon" and "the user lives in Porto" at the same time. One that
+      overwrites or deletes in place loses the history behind every belief.
+      Long-Term Memory Assistant splits storage along its natural boundary:
+      <strong>PostgreSQL</strong> is the relational record of raw turns,
+      provenance links, and audit events; <strong>Chroma</strong> holds
+      current semantic beliefs for similarity search. Facts are never hard-deleted
+      — they transition to <code>superseded</code> or <code>retired</code>.
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Four architectural guarantees</h2>
+    <p class="ag-section__desc">
+      Every part of the memory lifecycle is explicit, inspectable, and testable
+      against real storage engines.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🗄️</div>
+        <h3>Two-tier separation</h3>
+        <p>Raw turns, provenance, audit history, consolidation runs and retrieval
+          logs live in PostgreSQL. Current beliefs live in Chroma with cosine
+          embeddings and structured metadata.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧾</div>
+        <h3>Non-destructive audit trail</h3>
+        <p>Facts are never hard-deleted. Every create, reinforce, update,
+          contradict, supersede, retire and pin writes a before/after snapshot to
+          <code>fact_audit</code>.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">⏳</div>
+        <h3>Protected half-life decay</h3>
+        <p>Decay slows with importance, repeat mentions and retrieval access.
+          Pinned facts and high-importance constraints (at or above
+          <code>pin_above</code>) are never retired.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧪</div>
+        <h3>Keyless &amp; server-free</h3>
+        <p>Embedded PostgreSQL 16 (<code>pgserver</code>), local Chroma,
+          <code>HashEmbedder</code> and <code>ScriptedClient</code> run the full
+          pipeline without Docker or an API key.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   BY THE NUMBERS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Built &amp; verified</div>
+    <h2>Phases 0–6 complete, tested on real PostgreSQL and Chroma</h2>
+    <p class="ag-section__desc">
+      The core memory engine and CLI chat loop are complete. The Streamlit
+      inspector UI (Phase 7) and standalone multi-session demo script (Phase 8)
+      are next on the <a href="roadmap/">roadmap</a>.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">241 <small>passed</small></div>
+        <h3>Real-backend test suite</h3>
+        <p>Every test runs against a fresh database on an embedded PostgreSQL 16
+          cluster and a throwaway Chroma directory with zero API keys.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">6 <small>tables</small></div>
+        <h3>Relational episodic ledger</h3>
+        <p><code>sessions</code>, <code>events</code>, <code>consolidation_runs</code>,
+          <code>fact_provenance</code>, <code>fact_audit</code> and
+          <code>retrieval_log</code> in <code>001_initial.sql</code>.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">4 <small>actions</small></div>
+        <h3>Post-session adjudication</h3>
+        <p>Every extracted candidate is reconciled against active and retired
+          neighbours as <code>new</code>, <code>reinforce</code>,
+          <code>update</code> or <code>contradict</code>.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">3 <small>signals</small></div>
+        <h3>Blended retrieval ranking</h3>
+        <p>Conversation-start recall blends 0.55 cosine similarity, 0.25
+          importance and 0.20 recency, plus up to 3 always-on core slots.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">Every tutorial runs locally with no external database and no API key.</p>
+    <div class="ag-grid">
+      <a href="tutorials/multi-session/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>Multi-session conversation &amp; recall</h3></div>
+        <div class="ag-tut__body">
+          <p>Run two sessions through <code>Assistant</code>, watch facts extract
+            and consolidate after session 1, and see core and query-matched
+            memories load at the start of session 2.</p>
+          <div class="ag-tags"><span class="ag-tag">Assistant</span><span class="ag-tag">Retrieval</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/consolidation/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>Consolidation &amp; contradictions</h3></div>
+        <div class="ag-tut__body">
+          <p>Walk one belief through all four adjudication paths —
+            <code>new</code>, <code>reinforce</code>, <code>update</code>, and
+            <code>contradict</code> — and see superseded facts preserved.</p>
+          <div class="ag-tags"><span class="ag-tag">Consolidator</span><span class="ag-tag">Chroma</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/decay-forgetting/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>Decay, pinning &amp; forgetting</h3></div>
+        <div class="ag-tut__body">
+          <p>Preview which memories will fade first, pin an active project, and
+            simulate a 150-day decay sweep that retires trivia while protecting
+            pinned and safety-critical facts.</p>
+          <div class="ag-tags"><span class="ag-tag">DecayEngine</span><span class="ag-tag">Forgetting</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/provenance-audit/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>Provenance &amp; audit trail</h3></div>
+        <div class="ag-tut__body">
+          <p>Query <code>MemoryLedger</code> to trace any belief back to the
+            exact conversation turns that created, reinforced, or superseded it.</p>
+          <div class="ag-tags"><span class="ag-tag">PostgreSQL</span><span class="ag-tag">Ledger</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to working memory in two minutes</h2>
+    <p class="ag-section__desc">No PostgreSQL server, no Docker daemon, and no API key required.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/Long-Term-Memory-Assistant</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>python3.11 -m venv .venv &amp;&amp; .venv/bin/python -m pip install -r requirements.txt</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Verify</h4>
+        <p><code>.venv/bin/python -m pytest</code> — 241 tests on real embedded Postgres + Chroma</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Start chatting</h4>
+        <p><code>.venv/bin/python -m memassist chat</code> — memories load at start and consolidate on <code>/quit</code></p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}
